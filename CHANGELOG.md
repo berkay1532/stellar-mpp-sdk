@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Accept contract (Soroban custom account, `C…`) payers in pull mode on the charge server. A `did:pkh:stellar:{network}:C…` credential source is now valid for `type="transaction"` credentials, and the sponsored path skips the off-chain signature check for an auth entry whose authorizer is a contract: its `__check_auth` runs in the enforce-mode simulation the server already performs before broadcast, which is the authority for custom accounts. Every other auth-entry check (address credentials, expiration window, no sub-invocations, coverage of the transfer by the payer's entry) still applies. Push mode (`signedHash` / `hash`) still requires a stellar-account (`G…`) source, since a contract cannot sign a push credential
+
 ### Changed
 
 - Update dependencies and migrate to `@stellar/stellar-sdk` 17 [#99](https://github.com/stellar/stellar-mpp-sdk/pull/99)
