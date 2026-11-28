@@ -4176,6 +4176,46 @@ describe('charge validateAuthEntries (sponsored path)', () => {
       expect(mockSendTransaction).not.toHaveBeenCalled()
     })
 
+    it('rejects an extra contract-address auth entry alongside a G… payer', async () => {
+      // The signature skip covers only the payer's own contract entry. An
+      // unrelated contract authorizer padded into the transaction is still
+      // verified off-chain and therefore rejected.
+      mockGetLatestLedger.mockResolvedValueOnce({ sequence: 1000 })
+
+      const cred = makeCredentialExpiringIn(60, [
+        await makeSignedAuthEntry(),
+        makeAuthEntry({
+          address: CONTRACT_PAYER,
+          signature: CUSTOM_ACCOUNT_SIGNATURE,
+          rootInvocation: makeRootInvocation({
+            args: transferContractArgs({ from: CONTRACT_PAYER }),
+          }),
+        }),
+      ])
+
+      await expect(verifySponsored(cred)).rejects.toThrow('Auth entry signature is invalid.')
+      expect(mockSendTransaction).not.toHaveBeenCalled()
+    })
+
+    it('rejects a contract payer tx that also carries another contract authorizer', async () => {
+      mockGetLatestLedger.mockResolvedValueOnce({ sequence: 1000 })
+
+      const otherContract = StrKey.encodeContract(Buffer.from(Keypair.random().rawPublicKey()))
+      const cred = makeContractCredential([
+        makeContractAuthEntry(),
+        makeAuthEntry({
+          address: otherContract,
+          signature: CUSTOM_ACCOUNT_SIGNATURE,
+          rootInvocation: makeRootInvocation({
+            args: transferContractArgs({ from: otherContract }),
+          }),
+        }),
+      ])
+
+      await expect(verifySponsored(cred)).rejects.toThrow('Auth entry signature is invalid.')
+      expect(mockSendTransaction).not.toHaveBeenCalled()
+    })
+
     it('still rejects a contract payer auth entry that contains sub-invocations', async () => {
       mockGetLatestLedger.mockResolvedValueOnce({ sequence: 1000 })
 

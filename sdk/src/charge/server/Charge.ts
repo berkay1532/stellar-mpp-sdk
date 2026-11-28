@@ -954,13 +954,17 @@ export function charge(parameters: charge.Parameters) {
         // the RPC's auth-mode semantics and fails fast, before the rebuild, with
         // a precise error rather than a generic simulation failure.
         //
-        // A contract authorizer (a Soroban custom account) has no off-chain
-        // verifiable signature: its signature field is whatever its own
-        // `__check_auth` expects. For those entries the enforce-mode simulation
-        // below, which runs the contract's `__check_auth` against ledger state,
-        // is the authority; every structural check above and the transfer
-        // coverage check below still apply.
-        if (addressCred.address.type !== 'scAddressTypeContract') {
+        // The payer's own contract authorizer (a Soroban custom account) has no
+        // off-chain verifiable signature: its signature field is whatever its
+        // own `__check_auth` expects. For that entry only, the enforce-mode
+        // simulation below, which runs the contract's `__check_auth` against
+        // ledger state, is the authority; every structural check above and the
+        // transfer coverage check below still apply. Any other contract
+        // authorizer is still verified here, and so rejected.
+        const isPayerContractEntry =
+          addressCred.address.type === 'scAddressTypeContract' &&
+          entryAddress.toString() === expectedTransfer.from
+        if (!isPayerContractEntry) {
           try {
             verifyAuthEntrySignature(entry, networkPassphrase)
           } catch (error) {
